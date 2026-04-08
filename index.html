@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>BENCHQUEST</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQkVOQ0hRVUVTVCIsInNob3J0X25hbWUiOiJCRU5DSCIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMGEwYTBhIiwidGhlbWVfY29sb3IiOiIjMGEwYTBhIn0=">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #0a0a0a;
+    color: #e5e5e5;
+    font-family: 'JetBrains Mono', 'SF Mono', monospace;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .header {
+    background: linear-gradient(180deg, #111 0%, #0a0a0a 100%);
+    border-bottom: 1px solid #1a1a1a;
+    padding: 20px 16px 16px;
+  }
+  .header-inner {
+    max-width: 480px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; }
+  .logo-orange { color: #f97316; }
+  .logo-white { color: #fff; }
+  .logo-sub { font-size: 11px; color: #555; margin-top: 2px; letter-spacing: 2px; }
+  .session-label { font-size: 11px; color: #555; text-align: right; }
+  .session-num { font-size: 24px; font-weight: 800; color: #fff; text-align: right; }
+
+  .content { max-width: 480px; margin: 0 auto; padding: 0 16px 90px; }
+
+  .progress-section { padding: 24px 0; text-align: center; }
+  .est-max-label { font-size: 13px; color: #666; }
+  .est-max-val { font-size: 32px; font-weight: 800; color: #fff; }
+  .est-max-unit { font-size: 16px; color: #888; }
+  .remaining { font-size: 12px; color: #555; margin-top: 4px; }
+  .remaining-highlight { color: #f97316; font-weight: 700; }
+
+  .card {
+    background: #111; border: 1px solid #1a1a1a; border-radius: 12px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .card-label { font-size: 10px; color: #555; letter-spacing: 2px; margin-bottom: 8px; }
+
+  .latest-weight { font-size: 28px; font-weight: 800; color: #fff; }
+  .latest-unit { font-size: 14px; color: #888; }
+  .latest-sep { font-size: 14px; color: #555; margin: 0 6px; }
+  .latest-date { font-size: 10px; color: #555; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .stat-card {
+    background: #111; border: 1px solid #1a1a1a; border-radius: 10px;
+    padding: 12px 10px; text-align: center;
+  }
+  .stat-label { font-size: 9px; color: #555; letter-spacing: 1.5px; margin-bottom: 4px; }
+  .stat-val { font-size: 20px; font-weight: 700; color: #fff; }
+  .stat-unit { font-size: 11px; color: #666; }
+
+  .milestone-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #1a1a1a;
+  }
+  .milestone-left { display: flex; align-items: center; gap: 10px; }
+  .milestone-dot {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .milestone-kg { font-size: 14px; font-weight: 600; }
+  .milestone-status { font-size: 11px; }
+
+  /* Log view */
+  .exercise-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+  .exercise-btn {
+    flex: 1; padding: 10px 0; border-radius: 8px; background: #111;
+    color: #666; font-size: 13px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace; cursor: pointer;
+    border: 1px solid #1a1a1a;
+  }
+  .exercise-btn.active { border: 2px solid #f97316; background: #1a0f00; color: #f97316; }
+
+  .input-label { font-size: 11px; color: #555; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+  .input-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .input-pm {
+    width: 44px; height: 44px; border-radius: 10px; border: 1px solid #333;
+    background: #111; color: #fff; font-size: 20px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .input-num {
+    flex: 1; height: 44px; border-radius: 10px; border: 1px solid #1a1a1a;
+    background: #111; color: #fff; font-size: 22px; font-weight: 700;
+    text-align: center; font-family: 'JetBrains Mono', monospace; outline: none;
+  }
+
+  .est-preview {
+    background: #1a0f00; border: 1px solid rgba(249,115,22,0.2); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 20px; text-align: center;
+  }
+  .est-preview-label { font-size: 11px; color: rgba(249,115,22,0.67); }
+  .est-preview-val { font-size: 20px; font-weight: 800; color: #f97316; }
+
+  .save-btn {
+    width: 100%; padding: 14px 0; border-radius: 10px; border: none;
+    background: #f97316; color: #000; font-size: 15px; font-weight: 800;
+    letter-spacing: 1px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* History */
+  .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .history-title { font-size: 16px; font-weight: 700; color: #fff; }
+  .delete-all-btn {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid #331111;
+    background: transparent; color: #ff4444; font-size: 11px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #111; border: 1px solid #1a1a1a; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 8px;
+  }
+  .history-exercise { font-size: 10px; letter-spacing: 1px; margin-bottom: 2px; }
+  .history-detail { font-size: 16px; font-weight: 700; color: #fff; }
+  .history-est { font-size: 11px; color: #666; margin-top: 2px; }
+  .history-right { display: flex; align-items: center; gap: 12px; }
+  .history-date { font-size: 11px; color: #444; }
+  .history-del {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid #222;
+    background: transparent; color: #444; font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .empty { text-align: center; padding: 40px 0; color: #333; }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+  .empty-text { font-size: 13px; }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #0a0a0a; border-top: 1px solid #1a1a1a;
+    padding: 8px 0 max(12px, env(safe-area-inset-bottom));
+    z-index: 100;
+  }
+  .nav-inner { display: flex; justify-content: space-around; max-width: 480px; margin: 0 auto; }
+  .nav-btn {
+    background: transparent; border: none; font-size: 10px; font-weight: 600;
+    cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 20px;
+  }
+  .nav-icon { transition: font-size 0.15s; }
+
+  .hidden { display: none; }
+
+  /* Chart */
+  .chart-svg { width: 100%; max-height: 220px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div class="logo"><span class="logo-orange">BENCH</span><span class="logo-white">QUEST</span></div>
+      <div class="logo-sub">→ 100KG MISSION</div>
+    </div>
+    <div>
+      <div class="session-label">SESSION</div>
+      <div class="session-num" id="sessionNum">#0</div>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+  <!-- HOME -->
+  <div id="view-home">
+    <div class="progress-section">
+      <svg id="progressRing" width="148" height="148" viewBox="0 0 148 148"></svg>
+      <div style="margin-top:16px">
+        <span class="est-max-label">推定MAX </span>
+        <span class="est-max-val" id="currentMax">60</span>
+        <span class="est-max-unit">kg</span>
+      </div>
+      <div class="remaining">
+        あと <span class="remaining-highlight" id="remaining">40</span>kg で目標達成
+      </div>
+    </div>
+
+    <div class="card" id="latestCard" style="display:none">
+      <div class="card-label">LATEST BENCH</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div id="latestDetail"></div>
+        <div id="latestDate" class="latest-date"></div>
+      </div>
+    </div>
+
+    <div class="card" id="chartCard" style="display:none">
+      <div class="card-label">推定MAX推移</div>
+      <svg id="chartSvg" class="chart-svg" viewBox="0 0 600 200"></svg>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">ベンチ記録</div>
+        <div><span class="stat-val" id="benchCount">0</span><span class="stat-unit">回</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">背中記録</div>
+        <div><span class="stat-val" id="backCount">0</span><span class="stat-unit">回</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">開始日</div>
+        <div><span class="stat-val" id="startDate">-</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">MILESTONES</div>
+      <div id="milestones"></div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div id="view-log" class="hidden">
+    <h2 style="font-size:16px;font-weight:700;color:#fff;margin:24px 0 20px">記録する</h2>
+    <div class="exercise-toggle">
+      <button class="exercise-btn active" id="btn-bench" onclick="setExercise('bench')">ベンチプレス</button>
+      <button class="exercise-btn" id="btn-back" onclick="setExercise('back')">背中</button>
+    </div>
+
+    <label class="input-label">重量 (kg)</label>
+    <div class="input-row">
+      <button class="input-pm" onclick="adjustVal('weight',-2.5)">−</button>
+      <input type="number" class="input-num" id="input-weight" value="60" step="2.5" inputmode="decimal">
+      <button class="input-pm" onclick="adjustVal('weight',2.5)">+</button>
+    </div>
+
+    <label class="input-label">レップ数</label>
+    <div class="input-row">
+      <button class="input-pm" onclick="adjustVal('reps',-1)">−</button>
+      <input type="number" class="input-num" id="input-reps" value="10" step="1" inputmode="numeric">
+      <button class="input-pm" onclick="adjustVal('reps',1)">+</button>
+    </div>
+
+    <label class="input-label">セット数</label>
+    <div class="input-row">
+      <button class="input-pm" onclick="adjustVal('sets',-1)">−</button>
+      <input type="number" class="input-num" id="input-sets" value="3" step="1" inputmode="numeric">
+      <button class="input-pm" onclick="adjustVal('sets',1)">+</button>
+    </div>
+
+    <div class="est-preview" id="estPreview">
+      <span class="est-preview-label">この記録の推定MAX: </span>
+      <span class="est-preview-val" id="estPreviewVal">80kg</span>
+    </div>
+
+    <button class="save-btn" onclick="addLog()">記録する</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="view-history" class="hidden">
+    <div class="history-header" style="margin-top:24px">
+      <h2 class="history-title">履歴</h2>
+      <button class="delete-all-btn" id="deleteAllBtn" onclick="resetAll()" style="display:none">全削除</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-inner">
+    <button class="nav-btn" id="nav-home" onclick="switchView('home')" style="color:#f97316">
+      <span class="nav-icon" style="font-size:22px">◉</span>ホーム
+    </button>
+    <button class="nav-btn" id="nav-log" onclick="switchView('log')" style="color:#444">
+      <span class="nav-icon" style="font-size:18px">+</span>記録
+    </button>
+    <button class="nav-btn" id="nav-history" onclick="switchView('history')" style="color:#444">
+      <span class="nav-icon" style="font-size:18px">☰</span>履歴
+    </button>
+  </div>
+</div>
+
+<script>
+const GOAL = 100, START = 60, STORAGE_KEY = 'benchquest-data';
+let data = { logs: [], startDate: new Date().toISOString().split('T')[0] };
+let currentView = 'home';
+let currentExercise = 'bench';
+
+// Load / Save
+function load() {
+  try { const r = localStorage.getItem(STORAGE_KEY); if (r) data = JSON.parse(r); } catch {}
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+}
+
+// Utils
+function est1RM(w, r) { return r === 1 ? w : Math.round(w * (1 + r / 30) * 10) / 10; }
+function fmtD(iso) { const d = new Date(iso); return (d.getMonth()+1)+'/'+d.getDate(); }
+function fmtDF(iso) { const d = new Date(iso); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
+
+// Views
+function switchView(v) {
+  currentView = v;
+  ['home','log','history'].forEach(k => {
+    document.getElementById('view-'+k).classList.toggle('hidden', k !== v);
+    const nav = document.getElementById('nav-'+k);
+    nav.style.color = k === v ? '#f97316' : '#444';
+    nav.querySelector('.nav-icon').style.fontSize = k === v ? '22px' : '18px';
+  });
+  if (v === 'home') renderHome();
+  if (v === 'history') renderHistory();
+  if (v === 'log') updateEstPreview();
+}
+
+function setExercise(e) {
+  currentExercise = e;
+  document.getElementById('btn-bench').classList.toggle('active', e === 'bench');
+  document.getElementById('btn-back').classList.toggle('active', e === 'back');
+  document.getElementById('estPreview').style.display = e === 'bench' ? '' : 'none';
+}
+
+function adjustVal(field, delta) {
+  const el = document.getElementById('input-'+field);
+  const v = Math.max(0, parseFloat(el.value||'0') + delta);
+  el.value = v;
+  updateEstPreview();
+}
+
+function updateEstPreview() {
+  const w = parseFloat(document.getElementById('input-weight').value||'0');
+  const r = parseInt(document.getElementById('input-reps').value||'0');
+  if (w > 0 && r > 0 && currentExercise === 'bench') {
+    document.getElementById('estPreviewVal').textContent = est1RM(w, r) + 'kg';
+  }
+}
+
+// Add log
+function addLog() {
+  const w = parseFloat(document.getElementById('input-weight').value);
+  const r = parseInt(document.getElementById('input-reps').value);
+  const s = parseInt(document.getElementById('input-sets').value);
+  if (isNaN(w)||isNaN(r)||isNaN(s)||w<=0||r<=0||s<=0) return;
+
+  data.logs.push({
+    id: Date.now(),
+    date: new Date().toISOString().split('T')[0],
+    exercise: currentExercise,
+    weight: w, reps: r, sets: s,
+    est1rm: currentExercise === 'bench' ? est1RM(w, r) : null
+  });
+  save();
+  switchView('home');
+}
+
+function deleteLog(id) {
+  data.logs = data.logs.filter(l => l.id !== id);
+  save();
+  renderHistory();
+}
+
+function resetAll() {
+  if (!confirm('全ての記録を削除しますか？')) return;
+  data = { logs: [], startDate: new Date().toISOString().split('T')[0] };
+  save();
+  renderHistory();
+  renderHome();
+}
+
+// Render Home
+function renderHome() {
+  const bench = data.logs.filter(l => l.exercise === 'bench');
+  const back = data.logs.filter(l => l.exercise === 'back');
+  const curMax = bench.length > 0 ? Math.max(...bench.map(l => est1RM(l.weight, l.reps))) : START;
+  const sessions = [...new Set(data.logs.map(l => l.date))].length;
+
+  document.getElementById('sessionNum').textContent = '#' + sessions;
+  document.getElementById('currentMax').textContent = curMax;
+  document.getElementById('remaining').textContent = Math.max(GOAL - curMax, 0);
+  document.getElementById('benchCount').textContent = bench.length;
+  document.getElementById('backCount').textContent = back.length;
+  document.getElementById('startDate').textContent = fmtD(data.startDate);
+
+  // Progress ring
+  const pct = Math.min(((curMax - START) / (GOAL - START)) * 100, 100);
+  const r = 58, c = 2 * Math.PI * r, off = c - (pct / 100) * c;
+  document.getElementById('progressRing').innerHTML = `
+    <circle cx="74" cy="74" r="${r}" fill="none" stroke="#1a1a1a" stroke-width="10"/>
+    <circle cx="74" cy="74" r="${r}" fill="none" stroke="#f97316" stroke-width="10"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"
+      transform="rotate(-90 74 74)" style="transition:stroke-dashoffset 0.8s ease"/>
+    <text x="74" y="66" text-anchor="middle" fill="#fff" font-size="28" font-weight="bold"
+      font-family="'JetBrains Mono',monospace">${Math.round(pct)}%</text>
+    <text x="74" y="88" text-anchor="middle" fill="#888" font-size="12"
+      font-family="'JetBrains Mono',monospace">→ ${GOAL}kg</text>`;
+
+  // Latest
+  const latest = bench.length > 0 ? bench[bench.length - 1] : null;
+  const lc = document.getElementById('latestCard');
+  if (latest) {
+    lc.style.display = '';
+    document.getElementById('latestDetail').innerHTML =
+      `<span class="latest-weight">${latest.weight}</span><span class="latest-unit">kg</span>`+
+      `<span class="latest-sep">×</span><span class="latest-weight">${latest.reps}</span><span class="latest-unit">rep</span>`+
+      `<span class="latest-sep">×</span><span class="latest-weight">${latest.sets}</span><span class="latest-unit">set</span>`;
+    document.getElementById('latestDate').textContent = fmtDF(latest.date);
+  } else { lc.style.display = 'none'; }
+
+  // Chart
+  const cc = document.getElementById('chartCard');
+  if (bench.length >= 2) {
+    cc.style.display = '';
+    renderChart(bench);
+  } else { cc.style.display = 'none'; }
+
+  // Milestones
+  const ms = document.getElementById('milestones');
+  ms.innerHTML = [70,80,90,100].map(m => {
+    const done = curMax >= m;
+    return `<div class="milestone-row" style="opacity:${done?1:0.4}">
+      <div class="milestone-left">
+        <div class="milestone-dot" style="background:${done?'#f97316':'#1a1a1a'}">${done?'✓':''}</div>
+        <span class="milestone-kg">${m}kg</span>
+      </div>
+      <span class="milestone-status" style="color:${done?'#f97316':'#444'}">${done?'CLEARED!':'LOCKED'}</span>
+    </div>`;
+  }).join('');
+}
+
+// Render Chart
+function renderChart(bench) {
+  const max20 = bench.slice(-20);
+  const vals = max20.map(l => est1RM(l.weight, l.reps));
+  const maxV = Math.max(...vals, GOAL), minV = Math.min(...vals) - 5, range = maxV - minV || 1;
+  const W=600,H=200,pL=40,pR=20,pT=20,pB=30,cW=W-pL-pR,cH=H-pT-pB;
+
+  const pts = max20.map((_, i) => {
+    const x = pL + (i / Math.max(max20.length-1,1)) * cW;
+    const y = pT + cH - ((vals[i]-minV)/range)*cH;
+    return {x,y,v:vals[i]};
+  });
+
+  const goalY = pT + cH - ((GOAL-minV)/range)*cH;
+  const line = pts.map((p,i)=>`${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
+  const area = `${line} L${pts[pts.length-1].x},${pT+cH} L${pts[0].x},${pT+cH} Z`;
+
+  let svg = `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#f97316" stop-opacity="0.3"/>
+    <stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/>
+  </linearGradient></defs>`;
+
+  // Grid
+  for (let i=0;i<=5;i++) {
+    const val = Math.round(minV + (range*i)/5);
+    const y = pT + cH - (i/5)*cH;
+    svg += `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="#1e1e1e" stroke-width="1"/>`;
+    svg += `<text x="${pL-6}" y="${y+4}" text-anchor="end" fill="#666" font-size="11" font-family="'JetBrains Mono',monospace">${val}</text>`;
+  }
+
+  // Goal
+  if (goalY >= pT && goalY <= pT+cH) {
+    svg += `<line x1="${pL}" y1="${goalY}" x2="${W-pR}" y2="${goalY}" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.7"/>`;
+    svg += `<text x="${W-pR+2}" y="${goalY+4}" fill="#f97316" font-size="10" font-family="'JetBrains Mono',monospace">GOAL</text>`;
+  }
+
+  svg += `<path d="${area}" fill="url(#ag)"/>`;
+  svg += `<path d="${line}" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  pts.forEach((p,i) => {
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#0a0a0a" stroke="#f97316" stroke-width="2"/>`;
+    if (i===0||i===pts.length-1)
+      svg += `<text x="${p.x}" y="${p.y-10}" text-anchor="middle" fill="#f97316" font-size="11" font-weight="bold" font-family="'JetBrains Mono',monospace">${p.v}kg</text>`;
+  });
+
+  max20.forEach((l,i) => {
+    if (max20.length>10 && i%2!==0 && i!==max20.length-1) return;
+    const x = pL + (i/Math.max(max20.length-1,1))*cW;
+    svg += `<text x="${x}" y="${H-4}" text-anchor="middle" fill="#555" font-size="9" font-family="'JetBrains Mono',monospace">${fmtD(l.date)}</text>`;
+  });
+
+  document.getElementById('chartSvg').innerHTML = svg;
+}
+
+// Render History
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const delBtn = document.getElementById('deleteAllBtn');
+  delBtn.style.display = data.logs.length > 0 ? '' : 'none';
+
+  if (data.logs.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🏋️</div><div class="empty-text">まだ記録がありません</div></div>';
+    return;
+  }
+
+  list.innerHTML = [...data.logs].reverse().map(l => `
+    <div class="history-item">
+      <div>
+        <div class="history-exercise" style="color:${l.exercise==='bench'?'#f97316':'#22d3ee'}">${l.exercise==='bench'?'BENCH PRESS':'BACK'}</div>
+        <div class="history-detail">${l.weight}kg × ${l.reps}rep × ${l.sets}set</div>
+        ${l.est1rm ? `<div class="history-est">推定MAX: ${l.est1rm}kg</div>` : ''}
+      </div>
+      <div class="history-right">
+        <span class="history-date">${fmtDF(l.date)}</span>
+        <button class="history-del" onclick="deleteLog(${l.id})">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Input listeners for est preview
+['input-weight','input-reps'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateEstPreview);
+});
+
+// Init
+load();
+renderHome();
+updateEstPreview();
+</script>
+</body>
+</html>
